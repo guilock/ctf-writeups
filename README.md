@@ -1,4 +1,4 @@
-# ctf-writeups
+![ctf-writeups — Writeups de CTF · Hacker101 e bug bounty](banner-ctf-writeups.png)
 
 Writeups de desafios CTF resolvidos por mim, com o raciocínio completo — incluindo os becos sem saída, que é onde mais se aprende. Valores de flag sempre redigidos.
 
