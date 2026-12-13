@@ -20,7 +20,7 @@ Aplicação com login (`POST /login`, campos `username`/`password`) e conta de t
 
 - Usuário **inexistente** → o servidor rejeita sem verificar hash: resposta rápida.
 - Usuário **existente** → o servidor executa a verificação do hash sobre a senha enviada. Senhas longas aumentam o tempo dessa operação.
-- Enviando uma senha fixa de ~1000 caracteres para todos os usuários, o válido responde em **segundos**; os demais, em ~300–500 ms.
+- Enviando uma senha fixa de ~800 caracteres para todos os usuários, o válido responde em **segundos**; os demais, em ~300–500 ms.
 - O bloqueio é por IP, mas o servidor aceita o header `X-Forwarded-For` como IP de origem. Variando o header a cada requisição, o contador nunca acumula no mesmo "IP".
 
 ## Solução
@@ -35,12 +35,12 @@ Host: <instancia>.web-security-academy.net
 X-Forwarded-For: §1§
 Content-Type: application/x-www-form-urlencoded
 
-username=§user§&password=aaaa…(1000 caracteres)
+username=§user§&password=aaaa…(~800 caracteres)
 ```
 
 - Posição 1 (`X-Forwarded-For`): payload **Numbers**, sequencial 1–100.
 - Posição 2 (`username`): payload **Simple list**, lista de usuários do lab.
-- Senha fixa: 1000 caracteres repetidos (o conteúdo é irrelevante; só o tamanho importa).
+- Senha fixa: ~800 caracteres repetidos (o conteúdo é irrelevante; só o tamanho importa).
 
 Resultados ordenados pela coluna **Response completed**: um único usuário destoa — `alpha`, com **3.969 ms** contra 300–570 ms de todos os outros.
 
