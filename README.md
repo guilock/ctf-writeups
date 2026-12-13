@@ -8,6 +8,12 @@ Writeups de desafios CTF resolvidos por mim, com o raciocínio completo — incl
 |---|---|---|---|
 | [Petshop Pro](hacker101/petshop-pro/) | Easy | 3/3 | Manipulação de preço · Enumeração de usuário + brute force · XSS armazenado |
 
+## PortSwigger Academy
+
+| Lab | Categoria | Técnica |
+|---|---|---|
+| [Username enumeration via response timing](portswigger/username-enumeration-via-response-timing/) | Authentication | Side channel de tempo · Bypass de bloqueio de IP via `X-Forwarded-For` · Brute force com Burp Intruder |
+
 ## Formato
 
 Cada writeup segue a mesma estrutura: TL;DR, o desafio, primeira olhada, becos sem saída, solução passo a passo com comandos, correção no servidor e lições aprendidas.
