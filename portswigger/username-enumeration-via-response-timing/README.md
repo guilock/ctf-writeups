@@ -1,33 +1,34 @@
-# Username Enumeration via Response Timing — PortSwigger Academy
+# ⏱️ Username Enumeration via Response Timing
 
-| Campo | Valor |
-|---|---|
-| Plataforma | PortSwigger Web Security Academy |
-| Categoria | Authentication — Password-based login |
-| Dificuldade | Apprentice |
-| Data | 13/12/2026 |
-| Ferramentas | Burp Suite (Proxy, Intruder) |
+**PortSwigger Academy** · Authentication — Password-based login · Nível: Apprentice
+🛠️ Burp Suite (Proxy + Intruder) · 📅 13/12/2026
 
-## TL;DR
+---
 
-A resposta de login é idêntica para usuário inexistente e senha errada — mesmo status, mesmo corpo. O canal de vazamento é o **tempo de resposta**: a verificação do hash só roda quando o usuário existe, e uma senha enviada bem longa amplifica esse custo. Com o Burp Intruder (Pitchfork), enumerei o usuário válido pelo tempo de resposta, contornando o bloqueio de IP com o header `X-Forwarded-For`, e depois brute-forceei a senha da lista de candidatas até o redirect 302.
+> **TL;DR**
+> A resposta de login é idêntica para "usuário não existe" e "senha errada" — mas o **tempo** de resposta não é.
+> Enviei uma senha de ~800 caracteres para cada usuário da lista: o válido demora **segundos** (o servidor roda o hash), os demais respondem em **milissegundos**.
+> Com o usuário descoberto, brute force na lista de senhas até o **302**. Credencial final: `alpha` / `klaster` ✅
+>
+> ⚠️ **Credenciais rotativas:** cada instância do lab **sorteia um usuário e uma senha novos** da lista de candidatos. Os valores deste writeup foram os da minha instância — **não adianta copiar e colar**; na tua instância serão outros. O que se aproveita é o **método**.
 
-## O lab
+---
 
-Aplicação com login (`POST /login`, campos `username`/`password`) e conta de teste conhecida (`wiener:peter`). O lab fornece duas listas candidatas: 100 usuários e 99 senhas. Uma das combinações é a conta alvo. Após algumas tentativas falhas, a aplicação bloqueia o IP por 30 minutos (*"You have made too many incorrect login attempts"*).
+## 🧠 O conceito
 
-## Conceito
+- ❌ Usuário **inexistente** → servidor rejeita na hora, sem verificar hash
+- ✅ Usuário **existente** → servidor executa a verificação do hash — e senha longa = verificação lenta
+- 🔁 O lab bloqueia o IP após algumas falhas (30 min), **mas** confia no header `X-Forwarded-For` → variar o header = cada tentativa parece um IP novo
 
-- Usuário **inexistente** → o servidor rejeita sem verificar hash: resposta rápida.
-- Usuário **existente** → o servidor executa a verificação do hash sobre a senha enviada. Senhas longas aumentam o tempo dessa operação.
-- Enviando uma senha fixa de ~800 caracteres para todos os usuários, o válido responde em **segundos**; os demais, em ~300–500 ms.
-- O bloqueio é por IP, mas o servidor aceita o header `X-Forwarded-For` como IP de origem. Variando o header a cada requisição, o contador nunca acumula no mesmo "IP".
+**Palavras-chave:** `timing side channel` · `username enumeration` · `IP block bypass` · `X-Forwarded-For` · `Burp Intruder Pitchfork`
 
-## Solução
+---
 
-### 1. Enumerar o usuário (Intruder, Pitchfork)
+## 🎯 Resolução
 
-Requisição capturada no Proxy e enviada ao Intruder, com o header adicionado manualmente:
+### Passo 1 — Enumerar o usuário
+
+Requisição de login capturada no Proxy → Intruder, ataque **Pitchfork**:
 
 ```http
 POST /login HTTP/2
@@ -38,40 +39,53 @@ Content-Type: application/x-www-form-urlencoded
 username=§user§&password=aaaa…(~800 caracteres)
 ```
 
-- Posição 1 (`X-Forwarded-For`): payload **Numbers**, sequencial 1–100.
-- Posição 2 (`username`): payload **Simple list**, lista de usuários do lab.
-- Senha fixa: ~800 caracteres repetidos (o conteúdo é irrelevante; só o tamanho importa).
+| Posição | Payload | Configuração |
+|---|---|---|
+| `X-Forwarded-For` | Numbers | Sequencial, 1–100 |
+| `username` | Simple list | 100 usuários candidatos do lab |
+| `password` | — (fixo) | ~800 caracteres repetidos |
 
-Resultados ordenados pela coluna **Response completed**: um único usuário destoa — `alpha`, com **3.969 ms** contra 300–570 ms de todos os outros.
+📊 **Resultado** (ordenando por *Response completed*):
 
-### 2. Brute force da senha
+- `alpha` → **3.969 ms** 🏆
+- Todos os outros → **300–570 ms**
 
-Mesmo ataque, com `username=alpha` fixo e a posição de payload na **senha** (Simple list, 99 candidatas). A senha correta é a única resposta com **status 302** (redirect pós-login); todas as erradas retornam 200 com a mesma página de erro.
+### Passo 2 — Brute force da senha
 
-- Credencial encontrada: `alpha` / `klaster`
-- Login pelo navegador → lab resolvido.
+- Mesmo ataque, agora com `username=alpha` **fixo**
+- Payload na senha: Simple list com as 99 candidatas do lab
+- 🔎 Procurar o **status 302** no meio dos 200 → senha certa: **`klaster`**
+- Login no navegador → **lab resolvido** ✅
 
-## Correção no servidor
+---
 
-- **Tempo de resposta constante**: executar uma verificação de hash fictícia (*dummy hash*) também para usuários inexistentes, eliminando o canal de timing.
-- **Não confiar em `X-Forwarded-For`** sem um proxy reverso confiável na frente; rate limiting e lockout devem considerar a **conta**, não só o IP.
-- Mensagem de erro genérica (já era o caso aqui — o vazamento era só o tempo), CAPTCHA após poucas falhas e senhas fortes/MFA.
+## 🛡️ Correção no servidor
 
-## Erros de processo (diagnóstico)
+- ⏱️ **Tempo constante:** rodar uma verificação de hash fictícia (*dummy hash*) também para usuários inexistentes
+- 🚫 **Não confiar em `X-Forwarded-For`** sem proxy reverso confiável; rate limit e lockout devem considerar a **conta**, não só o IP
+- 🔐 CAPTCHA após poucas falhas · senhas fortes · MFA
 
-- **`X-Forward-For` (grafia errada)**: o servidor ignorou o header, o IP real atingiu o bloqueio e todas as respostas passaram a ser a página de bloqueio — tamanho uniforme e nenhum sinal de timing. Identificado lendo a requisição crua enviada pelo Intruder.
-- **Instância expirada**: o lab expira com o tempo e cada nova instância **sorteia outras credenciais**. Reaproveitar o usuário confirmado numa instância anterior leva a brute-forçar a lista inteira contra um usuário inexistente na instância atual. Enumeração e brute force precisam rodar na mesma instância.
-- **Target ≠ Host**: um ataque foi configurado com o campo *Target* apontando para outra instância, diferente do Host da requisição — o Intruder atacou a instância errada com a montagem correta.
-- **Pitchfork para na menor lista**: 101 senhas × 100 números = 100 requisições; o item excedente nunca é testado. Conferir o *Request count* antes de rodar.
-- **Ordenação por status crescente** empurra um eventual 302 para o fim da tabela, fora da tela.
+---
 
-## Lições aprendidas
+## ⚠️ Erros que travaram o processo
 
-- Quando status, corpo e tamanho são iguais, compare **tempo** — side channels contam como vazamento.
-- Ler a requisição crua antes de culpar a técnica: header, Target, posições e contagem de requisições.
-- Validar cada etapa na mesma instância e com a resposta real (texto da página), não só com o código de status.
+- **`X-Forward-For` sem o "ed"** → servidor ignorou o header → IP real bloqueado → todas as respostas viraram a página de bloqueio (nenhum sinal de timing). *Diagnóstico: lendo a requisição crua.*
+- **Instância expirada** → cada instância nova **sorteia outras credenciais**. Enumerei numa instância e brute-forceei noutra: lista inteira contra um usuário inexistente ali.
+- **Target ≠ Host** no Intruder → ataque enviado para a instância errada, com a montagem certa.
+- **Pitchfork para na menor lista** → 101 senhas × 100 números = 100 requisições; o excedente nunca é testado.
+- **Ordenar por status crescente** → o 302 afunda para o fim da tabela e sai da tela.
 
-## Referências
+---
+
+## 📚 Lições
+
+- Status, corpo e tamanho iguais? Compare o **tempo** — side channel também é vazamento
+- Antes de culpar a técnica, leia a **requisição crua**: header, Target, posições, contagem
+- Valide cada etapa **na mesma instância** e pelo **texto da resposta**, não só pelo status
+
+---
+
+## 🔗 Referências
 
 - [PortSwigger — Lab: Username enumeration via response timing](https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-response-timing)
 - [PortSwigger — Authentication](https://portswigger.net/web-security/authentication)
