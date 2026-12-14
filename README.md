@@ -26,6 +26,12 @@ Writeups dos desafios que resolvo estudando segurança ofensiva — com o racioc
 
 > A resposta de login é idêntica pra usuário inexistente e senha errada — o **tempo** de resposta, não. Senha de ~800 caracteres entrega o usuário válido; a lista de candidatas entrega a senha.
 
+### [🔒 Username enumeration via account lock](portswigger/username-enumeration-via-account-lock/) — Authentication · Practitioner
+
+🔒 Lockout como oráculo de enumeração · ⏳ Brute force espaçado com Burp Resource pool · 🔎 Sinal no corpo da resposta, não no status
+
+> Só conta real trava depois de várias senhas erradas — a própria defesa entrega o usuário válido. Resolvi espaçando as requisições em 61s; depois verifiquei que o delay nem era necessário: a senha certa é a única resposta sem mensagem de erro.
+
 ---
 
 ## 📋 Formato dos writeups
