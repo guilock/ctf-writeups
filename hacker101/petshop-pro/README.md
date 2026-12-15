@@ -94,7 +94,7 @@ ffuf -w /usr/share/wordlists/rockyou.txt -u https://<instance>/login -X POST -d 
 
 ---
 
-## Lessons
+## What this changed in how I work
 
 - Map before fuzzing: unique marker first, payload later
 - 500/503: check status + size before concluding it's a filter

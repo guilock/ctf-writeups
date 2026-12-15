@@ -2,7 +2,7 @@
 
 # 📝 CTF Writeups
 
-Writeups from authorized labs and CTFs: method, mistakes and fixes.
+Case notes from authorized labs and CTFs: the problem I faced, what I checked, what I did, and what the evidence showed. Records of my own work — not tutorials.
 
 🚩 Flags redacted · 🧪 Lab/CTF environments only
 
