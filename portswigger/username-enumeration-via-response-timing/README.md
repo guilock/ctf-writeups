@@ -1,92 +1,95 @@
 # ⏱️ Username Enumeration via Response Timing
 
-**PortSwigger Academy** · Authentication — Password-based login · Nível: Apprentice
-🛠️ Burp Suite (Proxy + Intruder) · 📅 13/12/2026
-
----
+**PortSwigger** · Authentication · Apprentice
+**Tool:** Burp Suite · **Date:** Dec 13, 2026 · **Status:** solved
 
 > **TL;DR**
-> A resposta de login é idêntica para "usuário não existe" e "senha errada" — mas o **tempo** de resposta não é.
-> Enviei uma senha de ~800 caracteres para cada usuário da lista: o válido demora **segundos** (o servidor roda o hash), os demais respondem em **milissegundos**.
-> Com o usuário descoberto, brute force na lista de senhas até o **302**. Credencial final: `alpha` / `klaster` ✅
+> - User: `alpha`
+> - Password: `klaster`
+> - Method: ~800-character password + response-time comparison
 >
-> ⚠️ **Credenciais rotativas:** cada instância do lab **sorteia um usuário e uma senha novos** da lista de candidatos. Os valores deste writeup foram os da minha instância — **não adianta copiar e colar**; na tua instância serão outros. O que se aproveita é o **método**.
+> ⚠️ **Rotating credentials:** user and password change on every instance.
+
+**Keywords:** `timing side channel` · `username enumeration` · `X-Forwarded-For` · `Burp Intruder Pitchfork`
 
 ---
 
-## 🧠 O conceito
+## 🎯 Problem
 
-- ❌ Usuário **inexistente** → servidor rejeita na hora, sem verificar hash
-- ✅ Usuário **existente** → servidor executa a verificação do hash — e senha longa = verificação lenta
-- 🔁 O lab bloqueia o IP após algumas falhas (30 min), **mas** confia no header `X-Forwarded-For` → variar o header = cada tentativa parece um IP novo
+- Nonexistent user: rejected right away, no hash check
+- Real user: hash check runs
+- Long password: slow check
+- **Signal:** seconds vs. milliseconds
 
-**Palavras-chave:** `timing side channel` · `username enumeration` · `IP block bypass` · `X-Forwarded-For` · `Burp Intruder Pitchfork`
+```text
+candidate + ~800-character password
+├─ slow response → account exists
+└─ fast response → no signal
+```
+
+- IP block after repeated failures
+- Lab bypass: the server trusts `X-Forwarded-For`
+- Header changed on every attempt: each request looks like a new IP
 
 ---
 
-## 🎯 Resolução
+## 1. User
 
-### Passo 1 — Enumerar o usuário
-
-Requisição de login capturada no Proxy → Intruder, ataque **Pitchfork**:
+- Login captured in Burp Proxy → Intruder
+- Attack: **Pitchfork**
 
 ```http
 POST /login HTTP/2
-Host: <instancia>.web-security-academy.net
+Host: <instance>.web-security-academy.net
 X-Forwarded-For: §1§
 Content-Type: application/x-www-form-urlencoded
 
-username=§user§&password=aaaa…(~800 caracteres)
+username=§user§&password=aaaa…(~800 characters)
 ```
 
-| Posição | Payload | Configuração |
+| Position | Payload | Setting |
 |---|---|---|
-| `X-Forwarded-For` | Numbers | Sequencial, 1–100 |
-| `username` | Simple list | 100 usuários candidatos do lab |
-| `password` | — (fixo) | ~800 caracteres repetidos |
+| `X-Forwarded-For` | Numbers | 1–100 |
+| `username` | Simple list | 100 candidates |
+| `password` | fixed | ~800 repeated characters |
 
-📊 **Resultado** (ordenando por *Response completed*):
-
-- `alpha` → **3.969 ms** 🏆
-- Todos os outros → **300–570 ms**
-
-### Passo 2 — Brute force da senha
-
-- Mesmo ataque, agora com `username=alpha` **fixo**
-- Payload na senha: Simple list com as 99 candidatas do lab
-- 🔎 Procurar o **status 302** no meio dos 200 → senha certa: **`klaster`**
-- Login no navegador → **lab resolvido** ✅
+- Sort: *Response completed*
+- Result: `alpha` alone at the top, in the seconds range ✅
 
 ---
 
-## 🛡️ Correção no servidor
+## 2. Password
 
-- ⏱️ **Tempo constante:** rodar uma verificação de hash fictícia (*dummy hash*) também para usuários inexistentes
-- 🚫 **Não confiar em `X-Forwarded-For`** sem proxy reverso confiável; rate limit e lockout devem considerar a **conta**, não só o IP
-- 🔐 CAPTCHA após poucas falhas · senhas fortes · MFA
-
----
-
-## ⚠️ Erros que travaram o processo
-
-- **`X-Forward-For` sem o "ed"** → servidor ignorou o header → IP real bloqueado → todas as respostas viraram a página de bloqueio (nenhum sinal de timing). *Diagnóstico: lendo a requisição crua.*
-- **Instância expirada** → cada instância nova **sorteia outras credenciais**. Enumerei numa instância e brute-forceei noutra: lista inteira contra um usuário inexistente ali.
-- **Target ≠ Host** no Intruder → ataque enviado para a instância errada, com a montagem certa.
-- **Pitchfork para na menor lista** → 101 senhas × 100 números = 100 requisições; o excedente nunca é testado.
-- **Ordenar por status crescente** → o 302 afunda para o fim da tabela e sai da tela.
+- `username=alpha` fixed
+- Password payload: the lab's 99 candidates
+- Pitchfork with `X-Forwarded-For` varying
+- Signal: status **302** among the 200s
+- Result: `klaster` ✅
+- Manual login: lab solved
 
 ---
 
-## 📚 Lições
+## ⚠️ Errors
 
-- Status, corpo e tamanho iguais? Compare o **tempo** — side channel também é vazamento
-- Antes de culpar a técnica, leia a **requisição crua**: header, Target, posições, contagem
-- Valide cada etapa **na mesma instância** e pelo **texto da resposta**, não só pelo status
+- **Header:** `X-Forward-For`, missing the "ed" → server ignored it → real IP blocked → every response became the block page
+- **Expired instance:** new credentials on every instance; enumeration on one instance and brute force on another = the whole list against a user that doesn't exist there
+- **Target ≠ Host:** attack sent to the wrong instance
+- **Pitchfork:** stops at the shortest list; 101 passwords × 100 numbers = 100 requests
+- **Sorting:** ascending status hides the 302 at the end of the table
 
 ---
 
-## 🔗 Referências
+## 🛡️ Fix
 
-- [PortSwigger — Lab: Username enumeration via response timing](https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-response-timing)
-- [PortSwigger — Authentication](https://portswigger.net/web-security/authentication)
-- [OWASP — Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+- Dummy hash for nonexistent users too: constant time
+- `X-Forwarded-For` only behind a trusted reverse proxy
+- Rate limit per account, not just per IP
+- CAPTCHA after repeated failures · MFA
+
+---
+
+## References
+
+- [Lab — PortSwigger](https://portswigger.net/web-security/authentication/password-based/lab-username-enumeration-via-response-timing)
+- [Authentication — PortSwigger](https://portswigger.net/web-security/authentication)
+- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)

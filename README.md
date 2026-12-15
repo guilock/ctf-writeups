@@ -1,50 +1,48 @@
-![ctf-writeups — Writeups de CTF · Hacker101 e bug bounty](banner-ctf-writeups.png)
+![ctf-writeups — CTF writeups · Hacker101 and bug bounty](banner-ctf-writeups.png)
 
 # 📝 CTF Writeups
 
-Writeups dos desafios que resolvo estudando segurança ofensiva — com o raciocínio completo, **incluindo os becos sem saída**, que é onde mais se aprende.
+Writeups from authorized labs and CTFs: method, mistakes and fixes.
 
-🚩 Valores de flag sempre **redigidos** · 🧪 Tudo em ambiente de laboratório/CTF, com autorização
-
----
-
-## 🕵️ Hacker101 CTF
-
-### [🐾 Petshop Pro](hacker101/petshop-pro/) — Easy · 🏁 3/3 flags
-
-💲 Manipulação de preço · 🔑 Enumeração de usuário + brute force · 💉 XSS armazenado
-
-> Loja virtual com três falhas encadeadas: o preço viaja na requisição, o login de admin vaza se o usuário existe, e o nome do produto aceita HTML sem escapar.
+🚩 Flags redacted · 🧪 Lab/CTF environments only
 
 ---
 
-## ⏱️ PortSwigger Academy
+## Hacker101 CTF
 
-### [Username enumeration via response timing](portswigger/username-enumeration-via-response-timing/) — Authentication · Apprentice
+### [🐾 Petshop Pro](hacker101/petshop-pro/) — Easy · 3/3 flags
 
-⏱️ Side channel de tempo · 🔁 Bypass de bloqueio de IP via `X-Forwarded-For` · 🎯 Brute force com Burp Intruder
+`price manipulation` · `username enumeration` · `stored XSS`
 
-> A resposta de login é idêntica pra usuário inexistente e senha errada — o **tempo** de resposta, não. Senha de ~800 caracteres entrega o usuário válido; a lista de candidatas entrega a senha.
+> Client-set price, admin login with a different error per user, and a product name with no HTML escaping.
+
+---
+
+## PortSwigger Academy
+
+### [⏱️ Username enumeration via response timing](portswigger/username-enumeration-via-response-timing/) — Authentication · Apprentice
+
+`timing side channel` · `X-Forwarded-For` · `Burp Intruder Pitchfork`
+
+> A ~800-character password separates the valid user by response time; the candidate list hands over the password.
 
 ### [🔒 Username enumeration via account lock](portswigger/username-enumeration-via-account-lock/) — Authentication · Practitioner
 
-🔒 Lockout como oráculo de enumeração · ⏳ Brute force espaçado com Burp Resource pool · 🔎 Sinal no corpo da resposta, não no status
+`account lockout` · `username enumeration` · `Burp Resource pool`
 
-> Só conta real trava depois de várias senhas erradas — a própria defesa entrega o usuário válido. Resolvi espaçando as requisições em 61s; depois verifiquei que o delay nem era necessário: a senha certa é a única resposta sem mensagem de erro.
-
----
-
-## 📋 Formato dos writeups
-
-Cada writeup segue a mesma estrutura, pensada pra leitura rápida:
-
-- ⚡ **TL;DR** — o desafio inteiro em poucas linhas
-- 🧠 **Conceito** — a vulnerabilidade, em tópicos
-- 🎯 **Resolução** — passo a passo, com comandos e requisições
-- 🛡️ **Correção no servidor** — como o problema se resolve de verdade
-- ⚠️ **Erros e becos sem saída** — o que não funcionou, e por quê
-- 📚 **Lições aprendidas** — o que fica pra próxima
+> Only a real account locks. I solved it with a 61s delay between requests; later check: the delay was unnecessary, the signal was in the response body.
 
 ---
 
-> ⚠️ Todos os testes foram feitos em ambientes de laboratório/CTF, com autorização. Nada aqui deve ser aplicado a sistemas sem permissão explícita.
+## Format
+
+- **TL;DR:** result and method in a few lines
+- **Problem / Signal:** the flaw and what gives it away
+- **Steps:** commands and settings used
+- **Error:** what got in the way, with the cause
+- **Fix:** server-side correction
+- Emoji only in titles and key points
+
+---
+
+> ⚠️ Testing only in labs/CTFs, with authorization.
