@@ -46,3 +46,7 @@ Case notes from authorized labs and CTFs: the problem I faced, what I checked, w
 ---
 
 > ⚠️ Testing only in labs/CTFs, with authorization.
+
+---
+
+See more on [my profile](https://github.com/guilock) · [network-labs](https://github.com/guilock/network-labs) · [TryHackMe](https://tryhackme.com/p/ahorsewhithnoname)
